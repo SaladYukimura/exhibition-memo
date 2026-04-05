@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>展示会メモ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    h1 { font-size: 17px; font-weight: 600; margin-bottom: 16px; color: #1a1a1a; }
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 0.5px solid #e0e0dc;
+    }
+    .section-label {
+      font-size: 11px;
+      color: #888;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 7px 13px;
+      border-radius: 20px;
+      border: 0.5px solid #d0d0cc;
+      font-size: 13px;
+      cursor: pointer;
+      background: #fff;
+      color: #333;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .chip.active { background: #EEEDFE; border-color: #AFA9EC; color: #3C3489; font-weight: 500; }
+    .chip:active { transform: scale(0.95); }
+    textarea {
+      width: 100%;
+      border: 0.5px solid #d0d0cc;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #1a1a1a;
+      background: #fff;
+      resize: none;
+      outline: none;
+      min-height: 72px;
+    }
+    textarea:focus { border-color: #888; }
+    .ai-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 0.5px solid #AFA9EC;
+      background: #EEEDFE;
+      color: #3C3489;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.15s;
+    }
+    .ai-btn:active { background: #d8d6f8; }
+    .ai-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .preview-box {
+      background: #f5f5f3;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      color: #1a1a1a;
+      line-height: 1.8;
+      min-height: 60px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .empty-text { color: #aaa; }
+    .copy-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      background: #534AB7;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-bottom: 8px;
+    }
+    .copy-btn:active { background: #3C3489; }
+    .reset-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 0.5px solid #d0d0cc;
+      background: #fff;
+      font-size: 13px;
+      color: #888;
+      cursor: pointer;
+    }
+    .reset-btn:active { background: #f0f0ee; }
+    .api-key-input {
+      width: 100%;
+      border: 0.5px solid #d0d0cc;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #1a1a1a;
+      background: #fff;
+      outline: none;
+    }
+    .api-key-input:focus { border-color: #888; }
+    .api-hint { font-size: 11px; color: #aaa; margin-top: 6px; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: #1D9E75;
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: transform 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<h1>展示会メモ ⚡</h1>
+
+<div class="section">
+  <div class="section-label">APIキー設定</div>
+  <input class="api-key-input" type="password" id="apiKey" placeholder="sk-ant-..." />
+  <p class="api-hint">入力したキーはこの端末のみに保存されます</p>
+</div>
+
+<div class="section">
+  <div class="section-label">興味度・温度感</div>
+  <div class="chips" id="interest">
+    <div class="chip" data-val="かなり興味あり">かなり興味あり</div>
+    <div class="chip" data-val="興味あり">興味あり</div>
+    <div class="chip" data-val="様子見">様子見</div>
+    <div class="chip" data-val="情報収集段階">情報収集段階</div>
+    <div class="chip" data-val="興味薄">興味薄</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">課題・ニーズ</div>
+  <div class="chips" id="needs">
+    <div class="chip" data-val="SNS広告動画">SNS広告動画</div>
+    <div class="chip" data-val="Web広告動画">Web広告動画</div>
+    <div class="chip" data-val="企業ブランディング動画">企業ブランディング動画</div>
+    <div class="chip" data-val="採用動画">採用動画</div>
+    <div class="chip" data-val="社内研修動画">社内研修動画</div>
+    <div class="chip" data-val="イベントビジョン">イベントビジョン</div>
+    <div class="chip" data-val="結婚式・記念動画">結婚式・記念動画</div>
+    <div class="chip" data-val="追悼・メモリアル動画">追悼・メモリアル動画</div>
+    <div class="chip" data-val="ゲーム・演出映像">ゲーム・演出映像</div>
+    <div class="chip" data-val="協業・外注先として">協業・外注先として</div>
+    <div class="chip" data-val="AI活用全般">AI活用全般</div>
+    <div class="chip" data-val="コスト削減・効率化">コスト削減・効率化</div>
+</div>
+
+<div class="section">
+  <div class="section-label">予算感</div>
+  <div class="chips" id="budget">
+    <div class="chip" data-val="予算あり">予算あり</div>
+    <div class="chip" data-val="予算検討中">予算検討中</div>
+    <div class="chip" data-val="予算未定">予算未定</div>
+    <div class="chip" data-val="少額希望">少額希望</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">会社規模・業種</div>
+  <div class="chips" id="company">
+    <div class="chip" data-val="大手">大手</div>
+    <div class="chip" data-val="中小企業">中小企業</div>
+    <div class="chip" data-val="スタートアップ">スタートアップ</div>
+    <div class="chip" data-val="IT系">IT系</div>
+    <div class="chip" data-val="製造業">製造業</div>
+    <div class="chip" data-val="小売・EC">小売・EC</div>
+    <div class="chip" data-val="医療・福祉">医療・福祉</div>
+    <div class="chip" data-val="教育">教育</div>
+    <div class="chip" data-val="不動産">不動産</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-label">補足メモ</div>
+  <textarea id="free" placeholder="キーワードだけでOK（例：来月予算確定 担当者変わる 動画3本希望）" oninput="update()"></textarea>
+  <button class="ai-btn" id="aiBtn" onclick="expandWithAI()">✦ AIで補完する</button>
+</div>
+
+<div class="section">
+  <div class="section-label">生成されたメモ</div>
+  <div class="preview-box" id="preview"><span class="empty-text">タグを選ぶとメモが生成されます</span></div>
+</div>
+
+<button class="copy-btn" onclick="copyText()">コピーする</button>
+<button class="reset-btn" onclick="reset()">リセット</button>
+
+<div class="toast" id="toast">コピーしました！</div>
+
+<script>
+  const state = { interest: [], needs: [], budget: [], company: [], free: '' };
+  const singleSelect = ['interest', 'budget'];
+
+  const apiKeyInput = document.getElementById('apiKey');
+  apiKeyInput.value = localStorage.getItem('anthropic_api_key') || '';
+  apiKeyInput.addEventListener('input', () => {
+    localStorage.setItem('anthropic_api_key', apiKeyInput.value.trim());
+  });
+
+  document.querySelectorAll('.chips').forEach(group => {
+    group.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const groupId = group.id;
+        const val = chip.dataset.val;
+        if (singleSelect.includes(groupId)) {
+          const already = chip.classList.contains('active');
+          group.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+          state[groupId] = already ? [] : [val];
+          if (!already) chip.classList.add('active');
+        } else {
+          if (chip.classList.contains('active')) {
+            chip.classList.remove('active');
+            state[groupId] = state[groupId].filter(v => v !== val);
+          } else {
+            chip.classList.add('active');
+            state[groupId].push(val);
+          }
+        }
+        update();
+      });
+    });
+  });
+
+  function update() {
+    state.free = document.getElementById('free').value;
+    buildPreview();
+  }
+
+  function buildPreview(aiText) {
+    const parts = [];
+    if (state.interest.length) parts.push('【温度感】' + state.interest.join('・'));
+    if (state.needs.length)    parts.push('【ニーズ】' + state.needs.join('・'));
+    if (state.budget.length)   parts.push('【予算】'   + state.budget.join('・'));
+    if (state.company.length)  parts.push('【会社】'   + state.company.join('・'));
+    const memo = aiText !== undefined ? aiText : state.free.trim();
+    if (memo) parts.push('【補足】' + memo);
+
+    const preview = document.getElementById('preview');
+    if (parts.length) {
+      preview.textContent = parts.join('\n');
+    } else {
+      preview.innerHTML = '<span class="empty-text">タグを選ぶとメモが生成されます</span>';
+    }
+  }
+
+  async function expandWithAI() {
+    const apiKey = localStorage.getItem('anthropic_api_key') || '';
+    const freeText = document.getElementById('free').value.trim();
+
+    if (!apiKey) { alert('APIキーを入力してください'); return; }
+    if (!freeText) { alert('補足メモにキーワードを入力してください'); return; }
+
+    const btn = document.getElementById('aiBtn');
+    btn.disabled = true;
+    btn.textContent = '補完中…';
+
+    const context = [];
+    if (state.interest.length) context.push('温度感：' + state.interest.join('・'));
+    if (state.needs.length)    context.push('ニーズ：' + state.needs.join('・'));
+    if (state.budget.length)   context.push('予算：'   + state.budget.join('・'));
+    if (state.company.length)  context.push('会社：'   + state.company.join('・'));
+
+    const prompt = `あなたは展示会の営業メモを整理するアシスタントです。
+以下の情報をもとに、補足メモのキーワードを自然な日本語の商談メモに変換してください。
+1〜2文で簡潔にまとめてください。メモの文章だけ出力してください。
+
+【選択済みタグ】
+${context.join('\n') || 'なし'}
+
+【補足メモ（キーワード）】
+${freeText}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 300,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      const data = await res.json();
+      if (data.error) { alert('エラー：' + data.error.message); return; }
+
+      const aiText = data.content[0].text.trim();
+      document.getElementById('free').value = aiText;
+      state.free = aiText;
+      buildPreview(aiText);
+    } catch (e) {
+      alert('通信エラーが発生しました');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✦ AIで補完する';
+    }
+  }
+
+  function copyText() {
+    const text = document.getElementById('preview').textContent;
+    if (text === 'タグを選ぶとメモが生成されます') return;
+    navigator.clipboard.writeText(text).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  }
+
+  function reset() {
+    state.interest = []; state.needs = []; state.budget = []; state.company = []; state.free = '';
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    document.getElementById('free').value = '';
+    document.getElementById('preview').innerHTML = '<span class="empty-text">タグを選ぶとメモが生成されます</span>';
+  }
+</script>
+</body>
+</html>
